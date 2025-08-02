@@ -1,0 +1,253 @@
+from flask import Blueprint, request, jsonify, send_file
+import base64
+import io
+import subprocess
+import json
+from app.models.youtube_downloader import YouTubeDownloader
+from app.config import Config
+
+download_bp = Blueprint('download', __name__)
+
+@download_bp.route('/download', methods=['POST'])
+def download_youtube():
+    """
+    Endpoint principal para download de vídeos do YouTube
+    Retorna o arquivo em base64 na resposta JSON
+    """
+    try:
+        # Verifica se o conteúdo é JSON
+        if not request.is_json:
+            return jsonify({
+                'success': False,
+                'error': 'Content-Type deve ser application/json'
+            }), 400
+        
+        # Obtém os dados do request
+        data = request.get_json()
+        
+        # Validação básica
+        if not data:
+            return jsonify({
+                'success': False,
+                'error': 'Dados JSON não fornecidos'
+            }), 400
+        
+        if 'url' not in data:
+            return jsonify({
+                'success': False,
+                'error': 'Campo "url" é obrigatório'
+            }), 400
+        
+        if 'format' not in data:
+            return jsonify({
+                'success': False,
+                'error': 'Campo "format" é obrigatório'
+            }), 400
+        
+        print(f"📥 Processando download: {data['url']} -> {data['format']}")
+        
+        # Processa o download usando o modelo
+        downloader = YouTubeDownloader()
+        result = downloader.process_download_request(data)
+        
+        if result['success']:
+            print(f"✅ Download concluído: {result['file_size']} bytes")
+            return jsonify(result)
+        else:
+            print(f"❌ Erro no download: {result['error']}")
+            return jsonify(result), 400
+            
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': f'Erro interno do servidor: {str(e)}'
+        }), 500
+
+@download_bp.route('/download/file', methods=['POST'])
+def download_youtube_file():
+    """
+    Endpoint que retorna o arquivo diretamente para download
+    """
+    try:
+        # Obtém os dados do request
+        data = request.get_json()
+        
+        if not data or 'url' not in data or 'format' not in data:
+            return jsonify({
+                'success': False,
+                'error': 'Dados inválidos'
+            }), 400
+        
+        print(f"📥 Processando download direto: {data['url']} -> {data['format']}")
+        
+        # Processa o download usando o modelo
+        downloader = YouTubeDownloader()
+        result = downloader.process_download_request(data)
+        
+        if result['success']:
+            # Decodifica o arquivo base64
+            file_data = base64.b64decode(result['file_data'])
+            
+            # Cria um buffer de memória
+            file_buffer = io.BytesIO(file_data)
+            file_buffer.seek(0)
+            
+            # Gera nome do arquivo
+            filename = f"youtube_download.{result['format']}"
+            
+            print(f"✅ Download direto concluído: {result['file_size']} bytes")
+            
+            return send_file(
+                file_buffer,
+                as_attachment=True,
+                download_name=filename,
+                mimetype='application/octet-stream'
+            )
+        else:
+            print(f"❌ Erro no download direto: {result['error']}")
+            return jsonify(result), 400
+            
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': f'Erro interno: {str(e)}'
+        }), 500
+
+@download_bp.route('/formats', methods=['GET'])
+def get_supported_formats():
+    """
+    Endpoint para obter os formatos suportados
+    """
+    return jsonify({
+        'success': True,
+        'formats': Config.SUPPORTED_FORMATS,
+        'description': {
+            'mp3': 'Áudio MP3',
+            'mp4': 'Vídeo MP4',
+            'wav': 'Áudio WAV'
+        }
+    })
+
+@download_bp.route('/status', methods=['GET'])
+def get_download_status():
+    """
+    Retorna o status da API de download
+    """
+    return jsonify({
+        'status': 'online',
+        'timeout': Config.DOWNLOAD_TIMEOUT,
+        'max_file_size': Config.MAX_FILE_SIZE // (1024*1024),  # Em MB
+        'supported_formats': Config.SUPPORTED_FORMATS,
+        'video_qualities': list(Config.VIDEO_QUALITIES.keys()),
+        'audio_qualities': list(Config.AUDIO_QUALITIES.keys()),
+        'message': 'API de download funcionando normalmente'
+    })
+
+@download_bp.route('/test-quality', methods=['POST'])
+def test_quality():
+    """
+    Endpoint para testar configurações de qualidade
+    """
+    try:
+        data = request.get_json()
+        if not data or 'format' not in data or 'quality' not in data:
+            return jsonify({
+                'success': False,
+                'error': 'Dados inválidos'
+            }), 400
+        
+        format_type = data['format']
+        quality = data['quality']
+        
+        # Cria uma instância do downloader para testar
+        downloader = YouTubeDownloader()
+        ydl_opts = downloader.get_ydl_opts(format_type, quality)
+        
+        return jsonify({
+            'success': True,
+            'format': format_type,
+            'quality': quality,
+            'ydl_opts': ydl_opts,
+            'message': 'Configuração de qualidade testada'
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': f'Erro: {str(e)}'
+        }), 500
+
+@download_bp.route('/debug-formats', methods=['POST'])
+def debug_formats():
+    """
+    Endpoint para debugar formatos disponíveis
+    """
+    try:
+        data = request.get_json()
+        if not data or 'url' not in data:
+            return jsonify({
+                'success': False,
+                'error': 'URL é obrigatória'
+            }), 400
+        
+        url = data['url']
+        
+        # Configura yt-dlp para listar formatos
+        ydl_opts = {
+            'quiet': True,
+            'no_warnings': True,
+            'listformats': True
+        }
+        
+        import tempfile
+        import os
+        import yt_dlp
+        
+        with tempfile.TemporaryDirectory() as temp_dir:
+            ydl_opts['outtmpl'] = os.path.join(temp_dir, 'video.%(ext)s')
+            
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                # Captura a saída para analisar formatos
+                import io
+                import sys
+                
+                # Redireciona stdout para capturar a saída
+                old_stdout = sys.stdout
+                sys.stdout = io.StringIO()
+                
+                try:
+                    ydl.download([url])
+                    output = sys.stdout.getvalue()
+                finally:
+                    sys.stdout = old_stdout
+                
+                # Analisa a saída para extrair formatos
+                formats = []
+                for line in output.split('\n'):
+                    if 'ID' in line and 'EXT' in line and 'RESOLUTION' in line:
+                        continue
+                    if line.strip() and ' ' in line and any(char.isdigit() for char in line):
+                        parts = line.split()
+                        if len(parts) >= 3:
+                            format_id = parts[0]
+                            ext = parts[1] if parts[1] != 'N/A' else 'unknown'
+                            resolution = parts[2] if parts[2] != 'N/A' else 'unknown'
+                            formats.append({
+                                'id': format_id,
+                                'ext': ext,
+                                'resolution': resolution
+                            })
+                
+                return jsonify({
+                    'success': True,
+                    'url': url,
+                    'formats': formats,
+                    'raw_output': output,
+                    'message': 'Formatos disponíveis listados'
+                })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': f'Erro: {str(e)}'
+        }), 500 

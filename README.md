@@ -1,0 +1,256 @@
+# 🎬 YouTube Downloader API
+
+Uma API REST completa para baixar vídeos do YouTube em diferentes formatos e qualidades, construída com Flask e yt-dlp.
+
+## ✨ Características
+
+- **🎯 Qualidades Múltiplas**: 144p até 4K (2160p)
+- **🎵 Formatos de Áudio**: MP3, WAV com qualidades de 64k até 320k
+- **📹 Formatos de Vídeo**: MP4 com qualidades de 144p até 4K
+- **🌙 Tema Escuro**: Interface moderna e amigável aos olhos
+- **⚡ Performance**: Downloads otimizados e sem limitações de tamanho
+- **🔧 API REST**: Endpoints completos para integração
+- **📖 Documentação**: Interface interativa com exemplos
+
+## 🚀 Instalação Rápida
+
+### Opção 1: Instalador Automático (Recomendado)
+
+```bash
+# Clone o repositório
+git clone https://github.com/seu-usuario/api-yt-downloader.git
+cd api-yt-downloader
+
+# Execute o instalador
+python install.py
+```
+
+O instalador irá:
+- ✅ Detectar seu sistema operacional
+- ✅ Instalar dependências Python
+- ✅ Baixar e configurar FFmpeg
+- ✅ Criar scripts de inicialização
+- ✅ Verificar se tudo está funcionando
+
+### Opção 2: Instalação Manual
+
+#### Pré-requisitos
+- Python 3.8 ou superior
+- FFmpeg instalado
+
+#### Passos
+
+1. **Clone o repositório**
+```bash
+git clone https://github.com/seu-usuario/api-yt-downloader.git
+cd api-yt-downloader
+```
+
+2. **Instale as dependências**
+```bash
+pip install -r requirements.txt
+```
+
+3. **Instale o FFmpeg**
+
+**Windows:**
+- Baixe de: https://ffmpeg.org/download.html
+- Adicione ao PATH
+
+**macOS:**
+```bash
+brew install ffmpeg
+```
+
+**Linux (Ubuntu/Debian):**
+```bash
+sudo apt update
+sudo apt install ffmpeg
+```
+
+## 🎯 Como Usar
+
+### 1. Iniciar o Serviço
+
+```bash
+# Windows
+start.bat
+# ou
+python run.py
+
+# Linux/macOS
+./start.sh
+# ou
+python3 run.py
+```
+
+### 2. Acessar a Interface
+
+- **Interface Principal**: http://localhost:8000
+- **Documentação**: http://localhost:8000/documentacao
+- **API Testing**: http://localhost:8000/api
+
+### 3. Usar a API
+
+#### Download Direto
+```bash
+curl -X POST -H "Content-Type: application/json" \
+  -d '{"url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ","format":"mp4","quality":"1080p"}' \
+  http://localhost:8000/api/v1/download/file
+```
+
+#### Resposta JSON
+```bash
+curl -X POST -H "Content-Type: application/json" \
+  -d '{"url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ","format":"mp3","quality":"320k"}' \
+  http://localhost:8000/api/v1/download
+```
+
+## 📋 Endpoints da API
+
+### 🔍 Informações
+- `GET /health` - Status da API
+- `GET /api/v1/status` - Informações detalhadas
+- `GET /api/v1/formats` - Formatos suportados
+
+### 📥 Downloads
+- `POST /api/v1/download` - Download com resposta JSON
+- `POST /api/v1/download/file` - Download direto do arquivo
+
+### 🧪 Testes
+- `POST /api/v1/test-quality` - Testar configurações de qualidade
+- `POST /api/v1/debug-formats` - Listar formatos disponíveis
+
+## 🎨 Qualidades Suportadas
+
+### 📹 Vídeo (MP4)
+| Qualidade | Resolução | Tamanho Aproximado |
+|-----------|-----------|-------------------|
+| 144p | 256x144 | ~2MB |
+| 240p | 426x240 | ~4MB |
+| 360p | 640x360 | ~8MB |
+| 480p | 854x480 | ~13MB |
+| 720p | 1280x720 | ~25MB |
+| 1080p | 1920x1080 | ~76MB |
+| 1440p | 2560x1440 | ~144MB |
+| 2160p | 3840x2160 | ~227MB |
+
+### 🎵 Áudio (MP3/WAV)
+| Qualidade | Bitrate | Tamanho Aproximado |
+|-----------|---------|-------------------|
+| 64k | 64 kbps | ~1MB |
+| 128k | 128 kbps | ~2MB |
+| 192k | 192 kbps | ~3MB |
+| 256k | 256 kbps | ~4MB |
+| 320k | 320 kbps | ~5MB |
+
+## 🏗️ Arquitetura
+
+```
+api-yt-downloader/
+├── app/
+│   ├── config.py              # Configurações da aplicação
+│   ├── models/
+│   │   └── youtube_downloader.py  # Lógica de download
+│   └── controllers/
+│       ├── main_controller.py      # Rotas principais
+│       └── download_controller.py  # Endpoints de download
+├── run.py                    # Ponto de entrada
+├── install.py                # Instalador automático
+├── requirements.txt          # Dependências Python
+├── Dockerfile               # Containerização
+├── Procfile                 # Deploy Railway
+└── README.md               # Documentação
+```
+
+## 🔧 Configurações
+
+### Variáveis de Ambiente
+```bash
+# Configurações gerais
+SECRET_KEY=your-secret-key
+DEBUG=True
+LOG_LEVEL=INFO
+
+# Configurações de download
+DOWNLOAD_TIMEOUT=300  # 5 minutos
+MAX_FILE_SIZE=500     # 500MB
+```
+
+### Configurações Avançadas
+- **Timeout**: 5 minutos por download
+- **Tamanho máximo**: Sem limite (500MB configurável)
+- **Qualidades**: Automáticas baseadas no vídeo
+- **Formatos**: MP3, MP4, WAV
+
+## 🚀 Deploy
+
+### Railway
+```bash
+# O projeto já está configurado para Railway
+# Apenas conecte seu repositório
+```
+
+### Docker
+```bash
+# Construir imagem
+docker build -t youtube-downloader .
+
+# Executar container
+docker run -p 8000:8000 youtube-downloader
+```
+
+## 🐛 Troubleshooting
+
+### Problemas Comuns
+
+1. **FFmpeg não encontrado**
+   ```bash
+   # Windows: Verifique se está no PATH
+   # Linux/macOS: Reinstale com o instalador
+   python install.py
+   ```
+
+2. **Erro de timeout**
+   - Aumente `DOWNLOAD_TIMEOUT` no config.py
+   - Verifique sua conexão com a internet
+
+3. **Qualidade não aplicada**
+   - Verifique os logs no terminal
+   - Alguns vídeos podem não ter todas as qualidades
+
+4. **Erro 404**
+   - Verifique se a porta 8000 está livre
+   - Reinicie o serviço: `python run.py`
+
+## 📝 Logs
+
+O sistema gera logs detalhados:
+```
+🎯 Download configurado: mp4 - 2160p
+📋 Format configurado: 401+140/401/400+140/400/313+251/313
+📁 Arquivo baixado: 227MB
+✅ Download direto concluído: 200196340 bytes
+```
+
+## 🤝 Contribuindo
+
+1. Fork o projeto
+2. Crie uma branch para sua feature
+3. Commit suas mudanças
+4. Push para a branch
+5. Abra um Pull Request
+
+## 📄 Licença
+
+Este projeto está sob a licença MIT. Veja o arquivo `LICENSE` para mais detalhes.
+
+## 🙏 Agradecimentos
+
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) - Biblioteca de download
+- [Flask](https://flask.palletsprojects.com/) - Framework web
+- [FFmpeg](https://ffmpeg.org/) - Processamento de mídia
+
+---
+
+**🎉 Divirta-se baixando vídeos em alta qualidade! 🎉** 
