@@ -398,6 +398,144 @@ def home():
                 result.className = `result ${type}`;
                 result.style.display = 'block';
             }
+            
+            function copyPix() {
+                const pixKey = '21969243829';
+                navigator.clipboard.writeText(pixKey).then(() => {
+                    showResult('✅ Chave PIX copiada: ' + pixKey, 'success');
+                }).catch(() => {
+                    showResult('📋 Chave PIX: ' + pixKey, 'info');
+                });
+            }
+            
+            function copyPayPal() {
+                const paypalEmail = 'rodrigo81graca@gmail.com';
+                navigator.clipboard.writeText(paypalEmail).then(() => {
+                    showResult('✅ Email PayPal copiado: ' + paypalEmail, 'success');
+                }).catch(() => {
+                    showResult('📋 Email PayPal: ' + paypalEmail, 'info');
+                });
+            }
+        </script>
+        
+        <!-- Botão de Doação PIX -->
+        <div style="position: fixed; bottom: 20px; right: 20px; z-index: 1000;">
+            <button onclick="copyPix()" style="
+                background: linear-gradient(135deg, #00d4aa, #0099cc);
+                color: white;
+                border: none;
+                padding: 15px 25px;
+                border-radius: 50px;
+                font-size: 14px;
+                font-weight: bold;
+                cursor: pointer;
+                box-shadow: 0 4px 15px rgba(0,212,170,0.3);
+                transition: all 0.3s ease;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(0,212,170,0.4)'" 
+               onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(0,212,170,0.3)'">
+                💚 Apoie o Projeto
+            </button>
+        </div>
+        
+        <!-- Modal de Doação -->
+        <div id="donationModal" style="
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        ">
+            <div style="
+                background: #161b22;
+                padding: 30px;
+                border-radius: 12px;
+                border: 1px solid #30363d;
+                max-width: 400px;
+                text-align: center;
+                position: relative;
+            ">
+                <button onclick="document.getElementById('donationModal').style.display='none'" style="
+                    position: absolute;
+                    top: 10px;
+                    right: 15px;
+                    background: none;
+                    border: none;
+                    color: #8b949e;
+                    font-size: 20px;
+                    cursor: pointer;
+                ">×</button>
+                
+                <h3 style="color: #00d4aa; margin-bottom: 20px;">💚 Apoie o Projeto</h3>
+                <p style="margin-bottom: 20px; color: #c9d1d9;">
+                    Gostou do projeto? Sinta-se livre para doar e ajudar a manter o desenvolvimento!
+                </p>
+                
+                <div style="
+                    background: #21262d;
+                    padding: 20px;
+                    border-radius: 8px;
+                    border: 1px solid #30363d;
+                    margin-bottom: 20px;
+                ">
+                    <div style="margin-bottom: 20px;">
+                        <p style="font-weight: bold; color: #00d4aa; margin-bottom: 10px;">🇧🇷 PIX (Brasil):</p>
+                        <p style="font-family: monospace; font-size: 18px; color: #c9d1d9; margin-bottom: 10px;">21969243829</p>
+                        <p style="font-size: 14px; color: #8b949e;">Rodrigo Graça</p>
+                    </div>
+                    
+                    <div style="border-top: 1px solid #30363d; padding-top: 20px;">
+                        <p style="font-weight: bold; color: #00d4aa; margin-bottom: 10px;">🌍 PayPal (Internacional):</p>
+                        <p style="font-family: monospace; font-size: 18px; color: #c9d1d9; margin-bottom: 10px;">rodrigo81graca@gmail.com</p>
+                        <p style="font-size: 14px; color: #8b949e;">Rodrigo Graça</p>
+                    </div>
+                </div>
+                
+                <button onclick="copyPix(); document.getElementById('donationModal').style.display='none'" style="
+                    background: linear-gradient(135deg, #00d4aa, #0099cc);
+                    color: white;
+                    border: none;
+                    padding: 12px 25px;
+                    border-radius: 6px;
+                    font-weight: bold;
+                    cursor: pointer;
+                    margin-right: 10px;
+                ">📋 Copiar PIX</button>
+                
+                <button onclick="copyPayPal(); document.getElementById('donationModal').style.display='none'" style="
+                    background: linear-gradient(135deg, #0070ba, #003087);
+                    color: white;
+                    border: none;
+                    padding: 12px 25px;
+                    border-radius: 6px;
+                    font-weight: bold;
+                    cursor: pointer;
+                    margin-right: 10px;
+                ">📋 Copiar PayPal</button>
+                
+                <button onclick="document.getElementById('donationModal').style.display='none'" style="
+                    background: #30363d;
+                    color: #c9d1d9;
+                    border: none;
+                    padding: 12px 25px;
+                    border-radius: 6px;
+                    cursor: pointer;
+                ">Fechar</button>
+            </div>
+        </div>
+        
+        <script>
+            // Mostra modal de doação ao clicar no botão
+            document.querySelector('button[onclick="copyPix()"]').onclick = function() {
+                document.getElementById('donationModal').style.display = 'flex';
+            };
         </script>
     </body>
     </html>
@@ -794,6 +932,128 @@ def documentacao():
                 <p>4. Para download direto, use <code>/api/v1/download/file</code></p>
             </div>
         </div>
+        
+        <!-- Botão de Doação PIX -->
+        <div style="position: fixed; bottom: 20px; right: 20px; z-index: 1000;">
+            <button onclick="showDonationModal()" style="
+                background: linear-gradient(135deg, #00d4aa, #0099cc);
+                color: white;
+                border: none;
+                padding: 15px 25px;
+                border-radius: 50px;
+                font-size: 14px;
+                font-weight: bold;
+                cursor: pointer;
+                box-shadow: 0 4px 15px rgba(0,212,170,0.3);
+                transition: all 0.3s ease;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(0,212,170,0.4)'" 
+               onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(0,212,170,0.3)'">
+                💚 Apoie o Projeto
+            </button>
+        </div>
+        
+        <!-- Modal de Doação -->
+        <div id="donationModal" style="
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        ">
+            <div style="
+                background: #161b22;
+                padding: 30px;
+                border-radius: 12px;
+                border: 1px solid #30363d;
+                max-width: 400px;
+                text-align: center;
+                position: relative;
+            ">
+                <button onclick="hideDonationModal()" style="
+                    position: absolute;
+                    top: 10px;
+                    right: 15px;
+                    background: none;
+                    border: none;
+                    color: #8b949e;
+                    font-size: 20px;
+                    cursor: pointer;
+                ">×</button>
+                
+                <h3 style="color: #00d4aa; margin-bottom: 20px;">💚 Apoie o Projeto</h3>
+                <p style="margin-bottom: 20px; color: #c9d1d9;">
+                    Gostou do projeto? Sinta-se livre para doar e ajudar a manter o desenvolvimento!
+                </p>
+                
+                <div style="
+                    background: #21262d;
+                    padding: 20px;
+                    border-radius: 8px;
+                    border: 1px solid #30363d;
+                    margin-bottom: 20px;
+                ">
+                    <p style="font-weight: bold; color: #00d4aa; margin-bottom: 10px;">Chave PIX:</p>
+                    <p style="font-family: monospace; font-size: 18px; color: #c9d1d9; margin-bottom: 10px;">21969243829</p>
+                    <p style="font-size: 14px; color: #8b949e;">Rodrigo Graça</p>
+                </div>
+                
+                <button onclick="copyPix(); hideDonationModal()" style="
+                    background: linear-gradient(135deg, #00d4aa, #0099cc);
+                    color: white;
+                    border: none;
+                    padding: 12px 25px;
+                    border-radius: 6px;
+                    font-weight: bold;
+                    cursor: pointer;
+                    margin-right: 10px;
+                ">📋 Copiar PIX</button>
+                
+                <button onclick="hideDonationModal()" style="
+                    background: #30363d;
+                    color: #c9d1d9;
+                    border: none;
+                    padding: 12px 25px;
+                    border-radius: 6px;
+                    cursor: pointer;
+                ">Fechar</button>
+            </div>
+        </div>
+        
+        <script>
+            function showDonationModal() {
+                document.getElementById('donationModal').style.display = 'flex';
+            }
+            
+            function hideDonationModal() {
+                document.getElementById('donationModal').style.display = 'none';
+            }
+            
+            function copyPix() {
+                const pixKey = '21969243829';
+                navigator.clipboard.writeText(pixKey).then(() => {
+                    alert('✅ Chave PIX copiada: ' + pixKey);
+                }).catch(() => {
+                    alert('📋 Chave PIX: ' + pixKey);
+                });
+            }
+            
+            function copyPayPal() {
+                const paypalEmail = 'rodrigo81graca@gmail.com';
+                navigator.clipboard.writeText(paypalEmail).then(() => {
+                    alert('✅ Email PayPal copiado: ' + paypalEmail);
+                }).catch(() => {
+                    alert('📋 Email PayPal: ' + paypalEmail);
+                });
+            }
+        </script>
     </body>
     </html>
     '''
@@ -1206,6 +1466,128 @@ def api_info():
                 
                 responseDiv.style.display = 'block';
             });
+        </script>
+        
+        <!-- Botão de Doação PIX -->
+        <div style="position: fixed; bottom: 20px; right: 20px; z-index: 1000;">
+            <button onclick="showDonationModal()" style="
+                background: linear-gradient(135deg, #00d4aa, #0099cc);
+                color: white;
+                border: none;
+                padding: 15px 25px;
+                border-radius: 50px;
+                font-size: 14px;
+                font-weight: bold;
+                cursor: pointer;
+                box-shadow: 0 4px 15px rgba(0,212,170,0.3);
+                transition: all 0.3s ease;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(0,212,170,0.4)'" 
+               onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(0,212,170,0.3)'">
+                💚 Apoie o Projeto
+            </button>
+        </div>
+        
+        <!-- Modal de Doação -->
+        <div id="donationModal" style="
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        ">
+            <div style="
+                background: #161b22;
+                padding: 30px;
+                border-radius: 12px;
+                border: 1px solid #30363d;
+                max-width: 400px;
+                text-align: center;
+                position: relative;
+            ">
+                <button onclick="hideDonationModal()" style="
+                    position: absolute;
+                    top: 10px;
+                    right: 15px;
+                    background: none;
+                    border: none;
+                    color: #8b949e;
+                    font-size: 20px;
+                    cursor: pointer;
+                ">×</button>
+                
+                <h3 style="color: #00d4aa; margin-bottom: 20px;">💚 Apoie o Projeto</h3>
+                <p style="margin-bottom: 20px; color: #c9d1d9;">
+                    Gostou do projeto? Sinta-se livre para doar e ajudar a manter o desenvolvimento!
+                </p>
+                
+                <div style="
+                    background: #21262d;
+                    padding: 20px;
+                    border-radius: 8px;
+                    border: 1px solid #30363d;
+                    margin-bottom: 20px;
+                ">
+                    <p style="font-weight: bold; color: #00d4aa; margin-bottom: 10px;">Chave PIX:</p>
+                    <p style="font-family: monospace; font-size: 18px; color: #c9d1d9; margin-bottom: 10px;">21969243829</p>
+                    <p style="font-size: 14px; color: #8b949e;">Rodrigo Graça</p>
+                </div>
+                
+                <button onclick="copyPix(); hideDonationModal()" style="
+                    background: linear-gradient(135deg, #00d4aa, #0099cc);
+                    color: white;
+                    border: none;
+                    padding: 12px 25px;
+                    border-radius: 6px;
+                    font-weight: bold;
+                    cursor: pointer;
+                    margin-right: 10px;
+                ">📋 Copiar PIX</button>
+                
+                <button onclick="hideDonationModal()" style="
+                    background: #30363d;
+                    color: #c9d1d9;
+                    border: none;
+                    padding: 12px 25px;
+                    border-radius: 6px;
+                    cursor: pointer;
+                ">Fechar</button>
+            </div>
+        </div>
+        
+        <script>
+            function showDonationModal() {
+                document.getElementById('donationModal').style.display = 'flex';
+            }
+            
+            function hideDonationModal() {
+                document.getElementById('donationModal').style.display = 'none';
+            }
+            
+            function copyPix() {
+                const pixKey = '21969243829';
+                navigator.clipboard.writeText(pixKey).then(() => {
+                    alert('✅ Chave PIX copiada: ' + pixKey);
+                }).catch(() => {
+                    alert('📋 Chave PIX: ' + pixKey);
+                });
+            }
+            
+            function copyPayPal() {
+                const paypalEmail = 'rodrigo81graca@gmail.com';
+                navigator.clipboard.writeText(paypalEmail).then(() => {
+                    alert('✅ Email PayPal copiado: ' + paypalEmail);
+                }).catch(() => {
+                    alert('📋 Email PayPal: ' + paypalEmail);
+                });
+            }
         </script>
     </body>
     </html>

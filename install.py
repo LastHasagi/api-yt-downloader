@@ -57,6 +57,25 @@ def detect_os():
     else:
         return "unknown"
 
+def detect_architecture():
+    """Detecta a arquitetura do sistema"""
+    import platform
+    
+    # Obtém informações da arquitetura
+    arch = platform.architecture()[0]
+    machine = platform.machine().lower()
+    
+    # Determina o tipo de arquitetura
+    if 'arm' in machine:
+        if arch == '64bit':
+            return 'arm64'
+        else:
+            return 'arm32'
+    elif arch == '64bit':
+        return 'x64'
+    else:
+        return 'x86'
+
 def check_python_version():
     """Verifica se a versão do Python é compatível"""
     version = sys.version_info
@@ -66,13 +85,50 @@ def check_python_version():
     print_success(f"Python {version.major}.{version.minor}.{version.micro} detectado")
     return True
 
-def install_pip_requirements():
-    """Instala as dependências do requirements.txt"""
+def create_virtual_environment():
+    """Cria um ambiente virtual Python"""
     try:
-        print_info("Instalando dependências Python...")
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "-r", "requirements.txt"])
-        print_success("Dependências Python instaladas com sucesso")
+        print_info("Criando ambiente virtual...")
+        
+        # Verifica se o venv já existe
+        venv_path = Path("venv")
+        if venv_path.exists():
+            print_info("Ambiente virtual já existe")
+            return True
+        
+        # Cria o ambiente virtual
+        subprocess.check_call([sys.executable, "-m", "venv", "venv"])
+        print_success("Ambiente virtual criado com sucesso")
         return True
+        
+    except subprocess.CalledProcessError as e:
+        print_error(f"Erro ao criar ambiente virtual: {e}")
+        return False
+
+def get_venv_python():
+    """Retorna o caminho do Python do ambiente virtual"""
+    if platform.system().lower() == "windows":
+        return Path("venv/Scripts/python.exe")
+    else:
+        return Path("venv/bin/python")
+
+def install_pip_requirements():
+    """Instala as dependências do requirements.txt no ambiente virtual"""
+    try:
+        print_info("Instalando dependências Python no ambiente virtual...")
+        
+        # Obtém o Python do ambiente virtual
+        venv_python = get_venv_python()
+        
+        if not venv_python.exists():
+            print_error("Ambiente virtual não encontrado")
+            return False
+        
+        # Instala as dependências no ambiente virtual
+        subprocess.check_call([str(venv_python), "-m", "pip", "install", "-r", "requirements.txt"])
+        print_success("Dependências Python instaladas com sucesso no ambiente virtual")
+        return True
+        
     except subprocess.CalledProcessError as e:
         print_error(f"Erro ao instalar dependências: {e}")
         return False
@@ -82,8 +138,25 @@ def download_ffmpeg_windows():
     try:
         print_info("Baixando FFmpeg para Windows...")
         
-        # URL do FFmpeg para Windows
-        ffmpeg_url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+        # Verifica a arquitetura do sistema
+        architecture = detect_architecture()
+        
+        print_info(f"Arquitetura detectada: {architecture}")
+        
+        # URL do FFmpeg para Windows baseada na arquitetura
+        if architecture == 'arm64':
+            ffmpeg_url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+            print_info("Baixando versão 64-bit do FFmpeg (compatibilidade ARM64)")
+        elif architecture == 'arm32':
+            ffmpeg_url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win32-gpl.zip"
+            print_info("Baixando versão 32-bit do FFmpeg (compatibilidade ARM)")
+        elif architecture == 'x64':
+            ffmpeg_url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+            print_info("Baixando versão 64-bit do FFmpeg")
+        else:  # x86
+            ffmpeg_url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win32-gpl.zip"
+            print_info("Baixando versão 32-bit do FFmpeg")
+        
         ffmpeg_zip = "ffmpeg-windows.zip"
         
         # Baixa o arquivo
@@ -164,6 +237,10 @@ def install_ffmpeg_macos():
     try:
         print_info("Instalando FFmpeg no macOS...")
         
+        # Detecta a arquitetura para macOS
+        architecture = detect_architecture()
+        print_info(f"Arquitetura macOS: {architecture}")
+        
         # Verifica se o Homebrew está instalado
         try:
             subprocess.run(["brew", "--version"], check=True, capture_output=True)
@@ -174,7 +251,11 @@ def install_ffmpeg_macos():
         
         # Instala FFmpeg
         subprocess.run(["brew", "install", "ffmpeg"], check=True)
-        print_success("FFmpeg instalado no macOS")
+        
+        if architecture == 'arm64':
+            print_success("FFmpeg instalado no macOS (Apple Silicon)")
+        else:
+            print_success("FFmpeg instalado no macOS (Intel)")
         return True
         
     except subprocess.CalledProcessError as e:
@@ -185,6 +266,10 @@ def install_ffmpeg_linux():
     """Instala FFmpeg no Linux"""
     try:
         print_info("Instalando FFmpeg no Linux...")
+        
+        # Detecta a arquitetura para Linux
+        architecture = detect_architecture()
+        print_info(f"Arquitetura Linux: {architecture}")
         
         # Detecta a distribuição
         if os.path.exists("/etc/debian_version"):
@@ -203,7 +288,14 @@ def install_ffmpeg_linux():
                 # Tenta com yum
                 subprocess.run(["sudo", "yum", "install", "-y", "ffmpeg"], check=True)
         
-        print_success("FFmpeg instalado no Linux")
+        if architecture == 'arm64':
+            print_success("FFmpeg instalado no Linux (ARM64)")
+        elif architecture == 'arm32':
+            print_success("FFmpeg instalado no Linux (ARM32)")
+        elif architecture == 'x64':
+            print_success("FFmpeg instalado no Linux (x64)")
+        else:
+            print_success("FFmpeg instalado no Linux (x86)")
         return True
         
     except subprocess.CalledProcessError as e:
@@ -255,6 +347,16 @@ if exist "ffmpeg\\bin" (
     echo ⚠️ FFmpeg não encontrado. Verifique se foi instalado corretamente.
 )
 
+REM Ativa o ambiente virtual
+if exist "venv\\Scripts\\activate.bat" (
+    call venv\\Scripts\\activate.bat
+    echo ✅ Ambiente virtual ativado
+) else (
+    echo ⚠️ Ambiente virtual não encontrado. Execute install.py primeiro.
+    pause
+    exit /b 1
+)
+
 REM Inicia a aplicação
 python run.py
 pause
@@ -266,7 +368,18 @@ pause
             # Script bash para Unix
             script_content = """#!/bin/bash
 echo "🚀 Iniciando YouTube Downloader API..."
-python3 run.py
+
+# Ativa o ambiente virtual
+if [ -f "venv/bin/activate" ]; then
+    source venv/bin/activate
+    echo "✅ Ambiente virtual ativado"
+else
+    echo "⚠️ Ambiente virtual não encontrado. Execute install.py primeiro."
+    exit 1
+fi
+
+# Inicia a aplicação
+python run.py
 """
             with open("start.sh", "w") as f:
                 f.write(script_content)
@@ -286,15 +399,21 @@ def main():
     print("=" * 60)
     print(f"{Colors.END}")
     
-    # Detecta o sistema operacional
+    # Detecta o sistema operacional e arquitetura
     os_type = detect_os()
+    architecture = detect_architecture()
     print_info(f"Sistema operacional detectado: {os_type}")
+    print_info(f"Arquitetura detectada: {architecture}")
     
     # Verifica versão do Python
     if not check_python_version():
         return False
     
-    # Instala dependências Python
+    # Cria ambiente virtual
+    if not create_virtual_environment():
+        return False
+    
+    # Instala dependências Python no ambiente virtual
     if not install_pip_requirements():
         return False
     

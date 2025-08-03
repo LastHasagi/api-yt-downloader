@@ -1,8 +1,7 @@
-# FFmpeg files (too large for GitHub)
-ffmpeg/
-ffmpeg-*/
-ffmpeg-windows.zip
-ffmpeg-temp/
+# Ambiente virtual
+venv/
+env/
+ENV/
 
 # Python
 __pycache__/
@@ -25,52 +24,32 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-MANIFEST
 
-# Virtual environments
-venv/
-env/
-ENV/
-env.bak/
-venv.bak/
+# FFmpeg (arquivos baixados)
+ffmpeg/
+ffmpeg-*.zip
+ffmpeg-temp/
 
-# IDE
+# Scripts de inicialização
+start.bat
+start.sh
+
+# Logs
+*.log
+
+# Arquivos temporários
+*.tmp
+*.temp
+
+# IDEs
 .vscode/
 .idea/
 *.swp
 *.swo
-*~
 
-# OS
+# Sistema operacional
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
 
-# Logs
-*.log
-logs/
-
-# Temporary files
-*.tmp
-*.temp
-temp/
-tmp/
-
-# Downloaded files
-*.mp3
-*.mp4
-*.wav
-*.m4a
-*.webm
-
-# Environment variables
-.env
-.env.local
-.env.production
-
-# Docker
-.dockerignore 
+# Railway
+.railway/ 

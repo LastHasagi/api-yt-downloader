@@ -26,8 +26,9 @@ python install.py
 ```
 
 O instalador irá:
-- ✅ Detectar seu sistema operacional
-- ✅ Instalar dependências Python
+- ✅ Detectar seu sistema operacional e arquitetura
+- ✅ Criar ambiente virtual Python
+- ✅ Instalar dependências no ambiente virtual
 - ✅ Baixar e configurar FFmpeg
 - ✅ Criar scripts de inicialização
 - ✅ Verificar se tudo está funcionando
@@ -46,7 +47,18 @@ git clone https://github.com/seu-usuario/api-yt-downloader.git
 cd api-yt-downloader
 ```
 
-2. **Instale as dependências**
+2. **Crie e ative o ambiente virtual**
+```bash
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+
+# Linux/macOS
+source venv/bin/activate
+```
+
+3. **Instale as dependências**
 ```bash
 pip install -r requirements.txt
 ```
@@ -68,6 +80,35 @@ sudo apt update
 sudo apt install ffmpeg
 ```
 
+## 🔧 Ambiente Virtual
+
+O projeto usa um ambiente virtual Python para isolar as dependências. O instalador automático cria e configura o ambiente virtual automaticamente.
+
+### Verificações Automáticas
+
+O `run.py` verifica automaticamente:
+- ✅ Se o ambiente virtual está ativo (apenas em desenvolvimento)
+- ✅ Se todas as dependências estão instaladas
+- ✅ Se o FFmpeg está disponível
+- ✅ Se está rodando em produção (Railway)
+
+### Comandos Úteis
+
+```bash
+# Ativar ambiente virtual
+# Windows
+venv\Scripts\activate
+
+# Linux/macOS
+source venv/bin/activate
+
+# Desativar ambiente virtual
+deactivate
+
+# Verificar se está ativo
+# O prompt deve mostrar (venv) no início
+```
+
 ## 🎯 Como Usar
 
 ### 1. Iniciar o Serviço
@@ -75,14 +116,16 @@ sudo apt install ffmpeg
 ```bash
 # Windows
 start.bat
-# ou
+# ou (com ambiente virtual ativo)
 python run.py
 
 # Linux/macOS
 ./start.sh
-# ou
-python3 run.py
+# ou (com ambiente virtual ativo)
+python run.py
 ```
+
+**Nota:** Os scripts `start.bat` e `start.sh` ativam automaticamente o ambiente virtual. Se executar diretamente `python run.py`, certifique-se de que o ambiente virtual está ativo.
 
 ### 2. Acessar a Interface
 
@@ -244,6 +287,20 @@ O sistema gera logs detalhados:
 ## 📄 Licença
 
 Este projeto está sob a licença MIT. Veja o arquivo `LICENSE` para mais detalhes.
+
+## 💚 Apoie o Projeto
+
+Gostou do projeto? Sinta-se livre para doar e ajudar a manter o desenvolvimento!
+
+### 🇧🇷 PIX (Brasil)
+**Chave PIX:** `21969243829`  
+**Nome:** Rodrigo Graça
+
+### 🌍 PayPal (Internacional)
+**Email:** `rodrigo81graca@gmail.com`  
+**Nome:** Rodrigo Graça
+
+O botão de doação está disponível em todas as páginas da interface web. Sua contribuição ajuda a manter o projeto ativo e com melhorias constantes!
 
 ## 🙏 Agradecimentos
 
