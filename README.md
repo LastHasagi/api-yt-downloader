@@ -18,7 +18,7 @@ Uma API REST completa para baixar vídeos do YouTube em diferentes formatos e qu
 
 ```bash
 # Clone o repositório
-git clone [https://github.com/seu-usuario/api-yt-downloader.git](https://github.com/LastHasagi/api-yt-downloader)
+git clone https://github.com/LastHasagi/api-yt-downloader.git
 cd api-yt-downloader
 
 # Execute o instalador
