@@ -12,6 +12,7 @@ import time
 import signal
 import subprocess
 import threading
+import platform
 from pathlib import Path
 
 # Configurações
@@ -28,11 +29,23 @@ class ServiceManager:
         """Inicia a API Flask"""
         print("🚀 Iniciando API Flask...")
         try:
-            process = subprocess.Popen([
-                sys.executable, "run.py"
-            ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=os.getcwd())
+            # Verifica se pode usar Gunicorn
+            if platform.system() != 'Windows':
+                # Linux/Unix - usa Gunicorn
+                process = subprocess.Popen([
+                    sys.executable, '-m', 'gunicorn',
+                    '--config', 'config/gunicorn.conf.py',
+                    'app:create_app()'
+                ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=os.getcwd())
+                print(f"✅ API Flask iniciada com Gunicorn (PID: {process.pid})")
+            else:
+                # Windows - usa Flask dev server
+                process = subprocess.Popen([
+                    sys.executable, "run.py"
+                ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=os.getcwd())
+                print(f"✅ API Flask iniciada (PID: {process.pid})")
+            
             self.processes.append(("API", process))
-            print(f"✅ API Flask iniciada (PID: {process.pid})")
         except Exception as e:
             print(f"❌ Erro ao iniciar API: {e}")
     
