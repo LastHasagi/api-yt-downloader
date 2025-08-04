@@ -112,6 +112,9 @@ def main():
         print("=" * 50)
     
     # Executa a aplicação
+    if is_production:
+        print("💡 Para melhor performance em produção, use: python run_production.py")
+    
     app.run(
         debug=debug,
         host='0.0.0.0',

@@ -1,12 +1,5 @@
-# ========================================
-# PROCFILE PARA RAILWAY
-# ========================================
+web: gunicorn --config config/gunicorn.conf.py "app:create_app()"
 
-# Processo principal - API Flask
-web: python run.py
+worker: python scripts/worker.py
 
-# Processo Worker - Celery (opcional)
-worker: python worker.py
-
-# Processo Dashboard - Flower (opcional)
-flower: python flower.py 
+flower: python scripts/flower.py

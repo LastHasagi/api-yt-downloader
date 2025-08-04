@@ -19,24 +19,36 @@ Uma API REST completa para baixar vídeos do YouTube e Instagram em diferentes f
 
 ```
 api-yt-downloader/
-├── app/                    # Aplicação Flask (MVC)
-│   ├── controllers/        # Controllers da API
-│   ├── models/            # Modelos de dados
-│   └── config.py          # Configurações da aplicação
-├── celery_app/            # Sistema de Fila (Celery)
-│   ├── config.py          # Configuração do Celery
-│   └── tasks/             # Tarefas assíncronas
-│       ├── download_tasks.py      # Downloads
-│       └── maintenance_tasks.py   # Manutenção
-├── redis_manager/         # Gerenciamento Redis
-│   └── connection.py      # Conexão e operações Redis
-├── tests/                 # Testes organizados
-│   └── test_redis.py      # Testes de Redis e Celery
-├── worker.py              # Worker do Celery
-├── flower.py              # Dashboard Flower
-├── run.py                 # Aplicação Flask
-└── test_system.py         # Teste rápido do sistema
+├── 📁 app/                    # Aplicação Flask (MVC)
+│   ├── 📁 controllers/        # Controllers da API
+│   ├── 📁 models/            # Modelos de dados
+│   └── 📄 config.py          # Configurações da aplicação
+├── 📁 celery_app/            # Sistema de Fila (Celery)
+│   └── 📁 tasks/             # Tarefas assíncronas
+│       ├── 📄 download_tasks.py      # Downloads
+│       └── 📄 maintenance_tasks.py   # Manutenção
+├── 📁 redis_manager/         # Gerenciamento Redis
+│   └── 📄 connection.py      # Conexão e operações Redis
+├── 📁 scripts/               # Scripts de execução
+│   ├── 📄 run_all.py         # Iniciar todos os serviços
+│   ├── 📄 run_production.py  # Modo produção
+│   ├── 📄 worker.py          # Celery Worker
+│   ├── 📄 flower.py          # Flower Dashboard
+│   └── 📄 install.py         # Instalador automático
+├── 📁 config/                # Configurações
+│   └── 📄 gunicorn.conf.py   # Configuração Gunicorn
+├── 📁 tests/                 # Testes organizados
+│   └── 📄 test_redis.py      # Testes de Redis e Celery
+├── 📁 docs/                  # Documentação
+│   └── 📄 STRUCTURE.md       # Documentação da estrutura
+├── 📄 run.py                 # Entrada principal (desenvolvimento)
+├── 📄 requirements.txt       # Dependências Python
+├── 📄 Procfile              # Configuração Railway
+├── 📄 Dockerfile            # Containerização
+└── 📄 README.md             # Documentação principal
 ```
+
+📖 **Documentação detalhada**: [docs/STRUCTURE.md](docs/STRUCTURE.md)
 
 ## 🚀 Instalação Rápida
 
@@ -146,19 +158,27 @@ python tests/test_redis.py
 
 ## 🚀 Iniciando os Serviços
 
-### 1. API Flask (Principal)
+### Opção 1: Script Completo (Recomendado)
+```bash
+# Inicia todos os serviços de uma vez
+python scripts/run_all.py
+```
+
+### Opção 2: Serviços Individuais
+
+#### 1. API Flask (Principal)
 ```bash
 python run.py
 ```
 
-### 2. Worker Celery (Processamento de Downloads)
+#### 2. Worker Celery (Processamento de Downloads)
 ```bash
-python worker.py
+python scripts/worker.py
 ```
 
-### 3. Dashboard Flower (Monitoramento - Opcional)
+#### 3. Dashboard Flower (Monitoramento - Opcional)
 ```bash
-python flower.py
+python scripts/flower.py
 ```
 
 ## 🧪 Testes
