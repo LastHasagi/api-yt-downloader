@@ -113,7 +113,20 @@ def main():
     
     # Executa a aplicação
     if is_production:
-        print("💡 Para melhor performance em produção, use: python run_production.py")
+        print("💡 Para melhor performance em produção, use: python scripts/run_production.py")
+        # Em produção, usa Gunicorn se disponível
+        try:
+            import gunicorn
+            print("🚀 Usando Gunicorn para produção...")
+            import subprocess
+            subprocess.run([
+                sys.executable, '-m', 'gunicorn',
+                '--config', 'config/gunicorn.conf.py',
+                'app:create_app()'
+            ])
+            return
+        except ImportError:
+            print("⚠️ Gunicorn não disponível, usando Flask dev server")
     
     app.run(
         debug=debug,
