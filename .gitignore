@@ -25,6 +25,11 @@ wheels/
 .installed.cfg
 *.egg
 
+# Variáveis de ambiente
+.env
+.env.local
+.env.production
+
 # FFmpeg (arquivos baixados)
 ffmpeg/
 ffmpeg-*.zip

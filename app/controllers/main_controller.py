@@ -441,6 +441,7 @@ def home():
                 result.style.display = 'none';
                 
                 try {
+                    // Cria tarefa de download
                     const response = await fetch('/api/v1/download/file', {
                         method: 'POST',
                         headers: {
@@ -450,18 +451,16 @@ def home():
                     });
                     
                     if (response.ok) {
-                        // Cria um link para download
-                        const blob = await response.blob();
-                        const downloadUrl = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = downloadUrl;
-                        a.download = `download.${format}`;
-                        document.body.appendChild(a);
-                        a.click();
-                        document.body.removeChild(a);
-                        window.URL.revokeObjectURL(downloadUrl);
+                        const data = await response.json();
                         
-                        showResult('✅ Download iniciado com sucesso!', 'success');
+                        if (data.success && data.task_id) {
+                            showResult(`🔄 Download iniciado! Task ID: ${data.task_id}`, 'info');
+                            
+                            // Monitora o progresso
+                            await monitorTaskProgress(data.task_id);
+                        } else {
+                            showResult(`❌ Erro: ${data.error || 'Erro desconhecido'}`, 'error');
+                        }
                     } else {
                         const errorData = await response.json();
                         showResult(`❌ Erro: ${errorData.error || 'Erro desconhecido'}`, 'error');
@@ -477,6 +476,54 @@ def home():
                     loading.style.display = 'none';
                 }
             });
+            
+            async function monitorTaskProgress(taskId) {
+                const maxAttempts = 60; // 5 minutos (5s * 60)
+                let attempts = 0;
+                
+                const checkProgress = async () => {
+                    try {
+                        const response = await fetch(`/api/v1/queue/status/${taskId}`);
+                        const data = await response.json();
+                        
+                        if (data.success && data.task) {
+                            const task = data.task;
+                            
+                            if (task.status === 'completed') {
+                                showResult('✅ Download concluído! Redirecionando para download...', 'success');
+                                
+                                // Aguarda um pouco e redireciona para download
+                                setTimeout(() => {
+                                    window.location.href = `/api/v1/queue/download/${taskId}`;
+                                }, 1000);
+                                return;
+                            } else if (task.status === 'failed') {
+                                showResult(`❌ Download falhou: ${task.error || 'Erro desconhecido'}`, 'error');
+                                return;
+                            } else {
+                                // Atualiza progresso
+                                const progress = task.progress || 0;
+                                showResult(`🔄 Processando... ${progress}%`, 'info');
+                                
+                                // Continua monitorando
+                                if (attempts < maxAttempts) {
+                                    attempts++;
+                                    setTimeout(checkProgress, 5000); // 5 segundos
+                                } else {
+                                    showResult('⏰ Timeout: O download demorou muito. Verifique o status manualmente.', 'error');
+                                }
+                            }
+                        } else {
+                            showResult('❌ Erro ao verificar status da tarefa', 'error');
+                        }
+                    } catch (error) {
+                        showResult(`❌ Erro ao monitorar progresso: ${error.message}`, 'error');
+                    }
+                };
+                
+                // Inicia o monitoramento
+                checkProgress();
+            }
             
             function showResult(message, type) {
                 const result = document.getElementById('result');
@@ -1532,6 +1579,48 @@ def api_info():
                 }
             }
             
+            async function monitorTaskProgressAPI(taskId, responseDiv) {
+                const maxAttempts = 60; // 5 minutos
+                let attempts = 0;
+                
+                const checkProgress = async () => {
+                    try {
+                        const response = await fetch(`/api/v1/queue/status/${taskId}`);
+                        const data = await response.json();
+                        
+                        if (data.success && data.task) {
+                            const task = data.task;
+                            
+                            if (task.status === 'completed') {
+                                responseDiv.textContent += '\n✅ Download concluído!';
+                                responseDiv.textContent += `\n📁 Tamanho: ${(task.file_size / 1024 / 1024).toFixed(2)} MB`;
+                                responseDiv.textContent += `\n🔗 Download: /api/v1/queue/download/${taskId}`;
+                                return;
+                            } else if (task.status === 'failed') {
+                                responseDiv.textContent += `\n❌ Download falhou: ${task.error || 'Erro desconhecido'}`;
+                                return;
+                            } else {
+                                const progress = task.progress || 0;
+                                responseDiv.textContent += `\n🔄 Progresso: ${progress}%`;
+                                
+                                if (attempts < maxAttempts) {
+                                    attempts++;
+                                    setTimeout(checkProgress, 3000);
+                                } else {
+                                    responseDiv.textContent += '\n⏰ Timeout: Download demorou muito';
+                                }
+                            }
+                        } else {
+                            responseDiv.textContent += '\n❌ Erro ao verificar status';
+                        }
+                    } catch (error) {
+                        responseDiv.textContent += `\n❌ Erro: ${error.message}`;
+                    }
+                };
+                
+                checkProgress();
+            }
+            
             document.getElementById('downloadTestForm').addEventListener('submit', async function(e) {
                 e.preventDefault();
                 
@@ -1551,9 +1640,15 @@ def api_info():
                     
                     const data = await response.json();
                     
-                    if (response.ok) {
-                        responseDiv.textContent = '✅ Sucesso: ' + JSON.stringify(data, null, 2);
+                    if (response.ok && data.success) {
+                        responseDiv.textContent = '🔄 Tarefa criada: ' + JSON.stringify(data, null, 2);
                         responseDiv.className = 'response success';
+                        
+                        // Monitora o progresso se houver task_id
+                        if (data.task_id) {
+                            responseDiv.textContent += '\n\n🔄 Monitorando progresso...';
+                            await monitorTaskProgressAPI(data.task_id, responseDiv);
+                        }
                     } else {
                         responseDiv.textContent = '❌ Erro: ' + JSON.stringify(data, null, 2);
                         responseDiv.className = 'response error';

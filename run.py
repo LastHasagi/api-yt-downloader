@@ -10,7 +10,7 @@ def check_virtual_environment():
 
 def check_dependencies():
     """Verifica se as dependências estão instaladas"""
-    required_packages = ['flask', 'yt_dlp', 'requests']
+    required_packages = ['flask', 'yt_dlp', 'requests', 'redis', 'celery']
     missing_packages = []
     
     for package in required_packages:
@@ -27,12 +27,35 @@ def check_ffmpeg():
     except (subprocess.CalledProcessError, FileNotFoundError):
         return False
 
+def setup_environment():
+    """Configura o ambiente automaticamente"""
+    # Detecta se está no Railway
+    is_railway = os.environ.get('RAILWAY_ENVIRONMENT') is not None
+    is_production = os.environ.get('PORT') is not None or is_railway
+    
+    # Configurações automáticas para Railway
+    if is_railway:
+        print("🚂 Detectado ambiente Railway")
+        # Railway fornece PORT automaticamente
+        if not os.environ.get('PORT'):
+            os.environ['PORT'] = '8000'
+        
+        # Configura debug baseado no ambiente
+        if not os.environ.get('DEBUG'):
+            os.environ['DEBUG'] = 'False'
+        
+        # Configura secret key se não existir
+        if not os.environ.get('SECRET_KEY'):
+            os.environ['SECRET_KEY'] = 'railway-secret-key-2024'
+    
+    return is_production
+
 def main():
     """Função principal com verificações"""
     print("🔍 Verificando ambiente...")
     
-    # Verifica se está em produção (Railway)
-    is_production = os.environ.get('RAILWAY_ENVIRONMENT') is not None or os.environ.get('PORT') is not None
+    # Configura ambiente
+    is_production = setup_environment()
     
     if not is_production:
         # Verificações apenas em desenvolvimento
@@ -61,11 +84,14 @@ def main():
     # Importa e cria a aplicação
     from app import create_app
     app = create_app()
+    
+    # Configura porta
     port = int(os.environ.get('PORT', 8000))
     debug = app.config['DEBUG']
     
     if not debug:
         print("🚀 Iniciando YouTube Downloader API em modo produção")
+        print(f"📡 Porta: {port}")
     else:
         print("🚀 Iniciando YouTube Downloader API em modo desenvolvimento")
         print("📡 API disponível em: http://localhost:{}".format(port))
@@ -73,8 +99,16 @@ def main():
         print("🔧 Endpoints:")
         print("   - GET /health - Status da API")
         print("   - GET /api/v1/formats - Formatos suportados")
-        print("   - POST /api/v1/download - Download com resposta JSON")
-        print("   - POST /api/v1/download/file - Download direto do arquivo")
+        print("   - POST /api/v1/download - Criar tarefa de download (JSON)")
+        print("   - POST /api/v1/download/file - Criar tarefa de download (arquivo)")
+        print("🔄 Sistema de Fila:")
+        print("   - POST /api/v1/queue/download - Criar tarefa assíncrona")
+        print("   - GET /api/v1/queue/status/{task_id} - Status da tarefa")
+        print("   - GET /api/v1/queue/download/{task_id} - Baixar arquivo concluído")
+        print("   - GET /api/v1/queue/tasks - Listar tarefas ativas")
+        print("   - GET /api/v1/queue/stats - Estatísticas da fila")
+        print("   - POST /api/v1/queue/cleanup - Limpar dados antigos")
+        print("🌸 Flower Dashboard: http://localhost:5555")
         print("=" * 50)
     
     # Executa a aplicação
@@ -85,24 +119,4 @@ def main():
     )
 
 if __name__ == '__main__':
-    main()
-    
-    if not debug:
-        print("🚀 Iniciando YouTube Downloader API em modo produção")
-    else:
-        print("🚀 Iniciando YouTube Downloader API em modo desenvolvimento")
-        print("📡 API disponível em: http://localhost:{}".format(port))
-        print("📖 Documentação: http://localhost:{}".format(port))
-        print("🔧 Endpoints:")
-        print("   - GET /health - Status da API")
-        print("   - GET /api/v1/formats - Formatos suportados")
-        print("   - POST /api/v1/download - Download com resposta JSON")
-        print("   - POST /api/v1/download/file - Download direto do arquivo")
-        print("=" * 50)
-    
-    # Executa a aplicação
-    app.run(
-        debug=debug,
-        host='0.0.0.0',
-        port=port
-    ) 
+    main() 

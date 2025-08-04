@@ -11,8 +11,10 @@ def create_app(config_class=Config):
     # Registra os blueprints
     from app.controllers.main_controller import main_bp
     from app.controllers.download_controller import download_bp
+    from app.controllers.queue_controller import queue_bp
     
     app.register_blueprint(main_bp)
     app.register_blueprint(download_bp, url_prefix='/api/v1')
+    app.register_blueprint(queue_bp, url_prefix='/api/v1/queue')
     
     return app 

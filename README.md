@@ -9,8 +9,34 @@ Uma API REST completa para baixar vídeos do YouTube e Instagram em diferentes f
 - **📹 Formatos de Vídeo**: MP4 com qualidades de 144p até 4K
 - **🌙 Tema Escuro**: Interface moderna e amigável aos olhos
 - **⚡ Performance**: Downloads otimizados e sem limitações de tamanho
+- **🔄 Sistema de Fila**: Downloads assíncronos com Redis + Celery
+- **📊 Monitoramento**: Dashboard Flower para acompanhar workers
+- **🧪 Testes Organizados**: Estrutura de testes completa
 - **🔧 API REST**: Endpoints completos para integração
 - **📖 Documentação**: Interface interativa com exemplos
+
+## 📁 Estrutura do Projeto
+
+```
+api-yt-downloader/
+├── app/                    # Aplicação Flask (MVC)
+│   ├── controllers/        # Controllers da API
+│   ├── models/            # Modelos de dados
+│   └── config.py          # Configurações da aplicação
+├── celery_app/            # Sistema de Fila (Celery)
+│   ├── config.py          # Configuração do Celery
+│   └── tasks/             # Tarefas assíncronas
+│       ├── download_tasks.py      # Downloads
+│       └── maintenance_tasks.py   # Manutenção
+├── redis_manager/         # Gerenciamento Redis
+│   └── connection.py      # Conexão e operações Redis
+├── tests/                 # Testes organizados
+│   └── test_redis.py      # Testes de Redis e Celery
+├── worker.py              # Worker do Celery
+├── flower.py              # Dashboard Flower
+├── run.py                 # Aplicação Flask
+└── test_system.py         # Teste rápido do sistema
+```
 
 ## 🚀 Instalação Rápida
 
@@ -38,6 +64,7 @@ O instalador irá:
 #### Pré-requisitos
 - Python 3.8 ou superior
 - FFmpeg instalado
+- Redis (para sistema de fila)
 
 #### Passos
 
@@ -63,7 +90,16 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-3. **Instale o FFmpeg**
+4. **Configure as variáveis de ambiente**
+```bash
+# Copie o arquivo de exemplo
+cp env.example .env
+
+# Edite o arquivo .env com suas configurações
+# Especialmente a REDIS_URL
+```
+
+5. **Instale o FFmpeg**
 
 **Windows:**
 - Baixe de: https://ffmpeg.org/download.html
@@ -78,6 +114,72 @@ brew install ffmpeg
 ```bash
 sudo apt update
 sudo apt install ffmpeg
+```
+
+## 🔧 Configuração do Sistema de Fila
+
+### Variáveis de Ambiente
+
+Crie um arquivo `.env` na raiz do projeto:
+
+```bash
+# Configurações do Redis (obrigatório)
+REDIS_URL=redis://localhost:6379/0
+
+# Configurações do Celery (opcional)
+CELERY_WORKER_CONCURRENCY=2
+
+# Configurações do Download (opcional)
+DOWNLOAD_TIMEOUT=300
+MAX_FILE_SIZE=524288000
+```
+
+### Testando a Configuração
+
+```bash
+# Teste rápido do sistema
+python test_system.py
+
+# Testes completos
+python tests/test_redis.py
+```
+
+## 🚀 Iniciando os Serviços
+
+### 1. API Flask (Principal)
+```bash
+python run.py
+```
+
+### 2. Worker Celery (Processamento de Downloads)
+```bash
+python worker.py
+```
+
+### 3. Dashboard Flower (Monitoramento - Opcional)
+```bash
+python flower.py
+```
+
+## 🧪 Testes
+
+### Teste Rápido
+```bash
+python test_system.py
+```
+
+### Testes Completos
+```bash
+python tests/test_redis.py
+```
+
+### Testes Específicos
+```bash
+# Teste apenas Redis
+python -m unittest tests.test_redis.TestRedisConnection
+
+# Teste apenas Celery
+python -m unittest tests.test_redis.TestCeleryTasks
 ```
 
 ## 🔧 Ambiente Virtual

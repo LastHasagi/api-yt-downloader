@@ -4,7 +4,9 @@ import io
 import subprocess
 import json
 from app.models.media_downloader import MediaDownloader
+from app.models.task_manager import TaskManager
 from app.config import Config
+from celery_app.tasks import download_media_async
 
 download_bp = Blueprint('download', __name__)
 
@@ -12,7 +14,7 @@ download_bp = Blueprint('download', __name__)
 def download_youtube():
     """
     Endpoint principal para download de vídeos do YouTube
-    Retorna o arquivo em base64 na resposta JSON
+    Agora usa sistema de fila assíncrono
     """
     try:
         # Verifica se o conteúdo é JSON
@@ -44,19 +46,45 @@ def download_youtube():
                 'error': 'Campo "format" é obrigatório'
             }), 400
         
-        print(f"📥 Processando download: {data['url']} -> {data['format']}")
+        url = data['url']
+        format_type = data['format']
+        quality = data.get('quality', 'best')
+        platform = data.get('platform', 'youtube')
         
-        # Processa o download usando o modelo
+        print(f"📥 Criando tarefa de download: {url} -> {format_type}")
+        
+        # Valida a URL e formato
         downloader = MediaDownloader()
-        result = downloader.process_download_request(data)
+        if not downloader.is_youtube_url(url) and not downloader.is_instagram_url(url):
+            return jsonify({
+                'success': False,
+                'error': 'URL não suportada'
+            }), 400
         
-        if result['success']:
-            print(f"✅ Download concluído: {result['file_size']} bytes")
-            return jsonify(result)
-        else:
-            print(f"❌ Erro no download: {result['error']}")
-            return jsonify(result), 400
-            
+        if not downloader.validate_format(format_type, platform):
+            return jsonify({
+                'success': False,
+                'error': f'Formato {format_type} não suportado para {platform}'
+            }), 400
+        
+        # Cria a tarefa
+        task_manager = TaskManager()
+        task_id = task_manager.create_task(url, format_type, quality, platform)
+        
+        # Inicia o download assíncrono
+        download_media_async.delay(task_id, url, format_type, quality, platform)
+        
+        print(f"✅ Tarefa criada: {task_id}")
+        
+        return jsonify({
+            'success': True,
+            'task_id': task_id,
+            'status': 'pending',
+            'message': 'Download iniciado. Use o task_id para verificar o status.',
+            'status_url': f'/api/v1/queue/status/{task_id}',
+            'download_url': f'/api/v1/queue/download/{task_id}'
+        })
+        
     except Exception as e:
         return jsonify({
             'success': False,
@@ -67,6 +95,7 @@ def download_youtube():
 def download_youtube_file():
     """
     Endpoint que retorna o arquivo diretamente para download
+    Agora usa sistema de fila assíncrono
     """
     try:
         # Obtém os dados do request
@@ -78,40 +107,49 @@ def download_youtube_file():
                 'error': 'Dados inválidos'
             }), 400
         
-        print(f"📥 Processando download direto: {data['url']} -> {data['format']}")
+        url = data['url']
+        format_type = data['format']
+        quality = data.get('quality', 'best')
+        platform = data.get('platform', 'youtube')
         
-        # Processa o download usando o modelo
+        print(f"📥 Criando tarefa de download direto: {url} -> {format_type}")
+        
+        # Valida a URL e formato
         downloader = MediaDownloader()
-        result = downloader.process_download_request(data)
+        if not downloader.is_youtube_url(url) and not downloader.is_instagram_url(url):
+            return jsonify({
+                'success': False,
+                'error': 'URL não suportada'
+            }), 400
         
-        if result['success']:
-            # Decodifica o arquivo base64
-            file_data = base64.b64decode(result['file_data'])
-            
-            # Cria um buffer de memória
-            file_buffer = io.BytesIO(file_data)
-            file_buffer.seek(0)
-            
-            # Gera nome do arquivo baseado na plataforma
-            platform = result.get('platform', 'unknown')
-            filename = f"{platform}_download.{result['format']}"
-            
-            print(f"✅ Download direto concluído: {result['file_size']} bytes")
-            
-            return send_file(
-                file_buffer,
-                as_attachment=True,
-                download_name=filename,
-                mimetype='application/octet-stream'
-            )
-        else:
-            print(f"❌ Erro no download direto: {result['error']}")
-            return jsonify(result), 400
-            
+        if not downloader.validate_format(format_type, platform):
+            return jsonify({
+                'success': False,
+                'error': f'Formato {format_type} não suportado para {platform}'
+            }), 400
+        
+        # Cria a tarefa
+        task_manager = TaskManager()
+        task_id = task_manager.create_task(url, format_type, quality, platform)
+        
+        # Inicia o download assíncrono
+        download_media_async.delay(task_id, url, format_type, quality, platform)
+        
+        print(f"✅ Tarefa criada: {task_id}")
+        
+        return jsonify({
+            'success': True,
+            'task_id': task_id,
+            'status': 'pending',
+            'message': 'Download iniciado. Use o task_id para verificar o status.',
+            'status_url': f'/api/v1/queue/status/{task_id}',
+            'download_url': f'/api/v1/queue/download/{task_id}'
+        })
+        
     except Exception as e:
         return jsonify({
             'success': False,
-            'error': f'Erro interno: {str(e)}'
+            'error': f'Erro interno do servidor: {str(e)}'
         }), 500
 
 @download_bp.route('/formats', methods=['GET'])

@@ -1,9 +1,3 @@
-#!/usr/bin/env python3
-"""
-Script de instalação para YouTube Downloader API
-Detecta o sistema operacional, instala dependências e configura FFmpeg
-"""
-
 import os
 import sys
 import platform
