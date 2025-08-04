@@ -242,8 +242,8 @@ def home():
                 
                 <form id="downloadForm">
                     <div class="form-group">
-                        <label for="url">🔗 URL do YouTube:</label>
-                        <input type="url" id="url" name="url" placeholder="https://www.youtube.com/watch?v=..." required>
+                        <label for="url">🔗 URL do YouTube ou Instagram:</label>
+                        <input type="url" id="url" name="url" placeholder="https://www.youtube.com/watch?v=... ou https://www.instagram.com/p/..." required>
                     </div>
                     
                     <div class="form-group">
@@ -261,6 +261,9 @@ def home():
                         <select id="quality" name="quality">
                             <option value="best">Melhor Qualidade</option>
                         </select>
+                        <small id="quality-info" style="color: #8b949e; font-size: 12px; margin-top: 5px; display: none;">
+                            Carregando qualidades disponíveis...
+                        </small>
                     </div>
                     
                     <button type="submit" class="btn" id="downloadBtn">
@@ -303,36 +306,119 @@ def home():
                 'best': 'Melhor Qualidade Disponível'
             };
             
-            function updateQualityOptions() {
+            async function updateQualityOptions() {
                 const format = document.getElementById('format').value;
+                const url = document.getElementById('url').value;
                 const qualityGroup = document.getElementById('qualityGroup');
                 const qualitySelect = document.getElementById('quality');
                 
                 // Limpa opções atuais
                 qualitySelect.innerHTML = '';
                 
-                if (format === 'mp4') {
-                    // Qualidades de vídeo
-                    Object.entries(videoQualities).forEach(([value, label]) => {
-                        const option = document.createElement('option');
-                        option.value = value;
-                        option.textContent = label;
-                        qualitySelect.appendChild(option);
-                    });
-                    qualityGroup.style.display = 'block';
-                } else if (format === 'mp3' || format === 'wav') {
-                    // Qualidades de áudio
-                    Object.entries(audioQualities).forEach(([value, label]) => {
-                        const option = document.createElement('option');
-                        option.value = value;
-                        option.textContent = label;
-                        qualitySelect.appendChild(option);
-                    });
-                    qualityGroup.style.display = 'block';
-                } else {
+                // Se não há URL, não faz nada
+                if (!url) {
                     qualityGroup.style.display = 'none';
+                    return;
+                }
+                
+                try {
+                    // Detecta qualidades disponíveis para a URL
+                    const response = await fetch('/api/v1/available-qualities', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ url: url })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        const platform = data.platform;
+                        let availableQualities = [];
+                        
+                        if (format === 'mp4') {
+                            // Para vídeo, usa qualidades de vídeo
+                            if (platform === 'instagram') {
+                                availableQualities = ['best'];
+                            } else {
+                                availableQualities = Object.keys(videoQualities);
+                            }
+                        } else if (format === 'mp3' || format === 'wav') {
+                            // Para áudio, usa qualidades de áudio
+                            if (platform === 'instagram') {
+                                availableQualities = ['best'];
+                            } else {
+                                availableQualities = Object.keys(audioQualities);
+                            }
+                        }
+                        
+                        // Adiciona as opções disponíveis
+                        availableQualities.forEach(quality => {
+                            const option = document.createElement('option');
+                            option.value = quality;
+                            
+                            if (format === 'mp4') {
+                                option.textContent = videoQualities[quality] || quality;
+                            } else {
+                                option.textContent = audioQualities[quality] || quality;
+                            }
+                            
+                            qualitySelect.appendChild(option);
+                        });
+                        
+                        qualityGroup.style.display = 'block';
+                        
+                        // Mostra informação sobre a plataforma
+                        const qualityInfo = document.getElementById('quality-info');
+                        if (qualityInfo) {
+                            qualityInfo.textContent = `Plataforma detectada: ${platform.toUpperCase()}`;
+                            qualityInfo.style.display = 'block';
+                        }
+                    } else {
+                        // Em caso de erro, mostra todas as qualidades
+                        if (format === 'mp4') {
+                            Object.entries(videoQualities).forEach(([value, label]) => {
+                                const option = document.createElement('option');
+                                option.value = value;
+                                option.textContent = label;
+                                qualitySelect.appendChild(option);
+                            });
+                        } else if (format === 'mp3' || format === 'wav') {
+                            Object.entries(audioQualities).forEach(([value, label]) => {
+                                const option = document.createElement('option');
+                                option.value = value;
+                                option.textContent = label;
+                                qualitySelect.appendChild(option);
+                            });
+                        }
+                        qualityGroup.style.display = 'block';
+                    }
+                } catch (error) {
+                    console.error('Erro ao detectar qualidades:', error);
+                    // Em caso de erro, mostra todas as qualidades
+                    if (format === 'mp4') {
+                        Object.entries(videoQualities).forEach(([value, label]) => {
+                            const option = document.createElement('option');
+                            option.value = value;
+                            option.textContent = label;
+                            qualitySelect.appendChild(option);
+                        });
+                    } else if (format === 'mp3' || format === 'wav') {
+                        Object.entries(audioQualities).forEach(([value, label]) => {
+                            const option = document.createElement('option');
+                            option.value = value;
+                            option.textContent = label;
+                            qualitySelect.appendChild(option);
+                        });
+                    }
+                    qualityGroup.style.display = 'block';
                 }
             }
+            
+            // Adiciona listeners para detectar mudanças
+            document.getElementById('format').addEventListener('change', updateQualityOptions);
+            document.getElementById('url').addEventListener('input', updateQualityOptions);
             
             document.getElementById('downloadForm').addEventListener('submit', async function(e) {
                 e.preventDefault();
@@ -369,7 +455,7 @@ def home():
                         const downloadUrl = window.URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = downloadUrl;
-                        a.download = `video.${format}`;
+                        a.download = `download.${format}`;
                         document.body.appendChild(a);
                         a.click();
                         document.body.removeChild(a);
@@ -914,13 +1000,26 @@ def documentacao():
                 </div>
             </div>
             
-            <h2>🔗 URLs do YouTube Suportadas</h2>
+            <h2>🔗 URLs Suportadas</h2>
             <div class="url-list">
+                <h3>📺 YouTube</h3>
                 <ul>
                     <li>https://www.youtube.com/watch?v=VIDEO_ID</li>
                     <li>https://youtu.be/VIDEO_ID</li>
                     <li>https://www.youtube.com/embed/VIDEO_ID</li>
                     <li>https://www.youtube.com/v/VIDEO_ID</li>
+                    <li><strong>🎬 YouTube Shorts:</strong></li>
+                    <li>https://www.youtube.com/shorts/VIDEO_ID</li>
+                    <li>https://www.youtube.com/shorts/VIDEO_ID?si=abc123</li>
+                    <li>https://www.youtube.com/shorts/VIDEO_ID?feature=share</li>
+                </ul>
+                
+                <h3>📷 Instagram</h3>
+                <ul>
+                    <li><strong>📱 Posts:</strong> https://www.instagram.com/p/POST_ID/</li>
+                    <li><strong>🎬 Reels:</strong> https://www.instagram.com/reel/REEL_ID/</li>
+                    <li><strong>📖 Stories:</strong> https://www.instagram.com/stories/USERNAME/STORY_ID/</li>
+                    <li><strong>📺 IGTV:</strong> https://www.instagram.com/tv/TV_ID/</li>
                 </ul>
             </div>
             
@@ -1324,8 +1423,8 @@ def api_info():
                     <h4>Teste o Endpoint:</h4>
                     <form class="test-form" id="downloadTestForm">
                         <div class="form-group">
-                            <label>URL do YouTube:</label>
-                            <input type="url" id="testUrl" placeholder="https://www.youtube.com/watch?v=..." required>
+                                                          <label>URL do YouTube ou Instagram:</label>
+                            <input type="url" id="testUrl" placeholder="https://www.youtube.com/watch?v=... ou https://www.instagram.com/p/..." required>
                         </div>
                         <div class="form-group">
                             <label>Formato:</label>

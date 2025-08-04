@@ -11,19 +11,56 @@ import yt_dlp
 from app.config import Config
 
 
-class YouTubeDownloader:
+class MediaDownloader:
     """
-    Modelo para download de vídeos do YouTube
+    Modelo para download de vídeos do YouTube e Instagram
     """
     
     def __init__(self):
         self.supported_formats = Config.SUPPORTED_FORMATS
+        self.supported_platforms = ['youtube', 'instagram']
+        
+        # Padrões do YouTube
         self.youtube_patterns = [
             r'(?:https?://)?(?:www\.)?youtube\.com/watch\?v=[\w-]+',
             r'(?:https?://)?(?:www\.)?youtu\.be/[\w-]+',
             r'(?:https?://)?(?:www\.)?youtube\.com/embed/[\w-]+',
-            r'(?:https?://)?(?:www\.)?youtube\.com/v/[\w-]+'
+            r'(?:https?://)?(?:www\.)?youtube\.com/v/[\w-]+',
+            # YouTube Shorts
+            r'(?:https?://)?(?:www\.)?youtube\.com/shorts/[\w-]+',
+            r'(?:https?://)?(?:www\.)?youtube\.com/shorts/[\w-]+\?si=[\w-]+',
+            r'(?:https?://)?(?:www\.)?youtube\.com/shorts/[\w-]+\?feature=share',
+            r'(?:https?://)?(?:www\.)?youtube\.com/shorts/[\w-]+\?t=[\w-]+'
         ]
+        
+        # Padrões do Instagram
+        self.instagram_patterns = [
+            # Posts
+            r'(?:https?://)?(?:www\.)?instagram\.com/p/[\w-]+/?',
+            r'(?:https?://)?(?:www\.)?instagram\.com/p/[\w-]+/\?.*',
+            # Reels
+            r'(?:https?://)?(?:www\.)?instagram\.com/reel/[\w-]+/?',
+            r'(?:https?://)?(?:www\.)?instagram\.com/reel/[\w-]+/\?.*',
+            # Stories
+            r'(?:https?://)?(?:www\.)?instagram\.com/stories/[\w.-]+/[\w-]+/?',
+            r'(?:https?://)?(?:www\.)?instagram\.com/stories/[\w.-]+/[\w-]+/\?.*',
+            # TV/IGTV
+            r'(?:https?://)?(?:www\.)?instagram\.com/tv/[\w-]+/?',
+            r'(?:https?://)?(?:www\.)?instagram\.com/tv/[\w-]+/\?.*',
+            # URLs curtas do Instagram
+            r'(?:https?://)?(?:www\.)?instagram\.com/[\w-]+/?',
+            r'(?:https?://)?(?:www\.)?instagram\.com/[\w-]+/\?.*'
+        ]
+    
+    def detect_platform(self, url: str) -> str:
+        """
+        Detecta se a URL é do YouTube ou Instagram
+        """
+        if self.is_youtube_url(url):
+            return 'youtube'
+        elif self.is_instagram_url(url):
+            return 'instagram'
+        return 'unknown'
     
     def is_youtube_url(self, url: str) -> bool:
         """
@@ -37,15 +74,43 @@ class YouTubeDownloader:
                 return True
         return False
     
-    def validate_format(self, format_type: str) -> bool:
+    def is_instagram_url(self, url: str) -> bool:
         """
-        Verifica se o formato é suportado
+        Verifica se a URL é uma URL válida do Instagram
         """
-        return format_type.lower() in self.supported_formats
+        if not url:
+            return False
+        
+        for pattern in self.instagram_patterns:
+            if re.match(pattern, url):
+                return True
+        return False
     
-    def get_ydl_opts(self, format_type: str, quality: str = 'best') -> Dict[str, Any]:
+    def validate_format(self, format_type: str, platform: str = 'youtube') -> bool:
         """
-        Configura as opções do yt-dlp baseado no formato e qualidade desejados
+        Verifica se o formato é suportado para a plataforma
+        """
+        if platform == 'instagram':
+            # Instagram suporta apenas MP4 e MP3
+            return format_type.lower() in ['mp4', 'mp3']
+        else:
+            # YouTube suporta todos os formatos
+            return format_type.lower() in self.supported_formats
+    
+    def validate_quality(self, quality: str, platform: str = 'youtube') -> bool:
+        """
+        Verifica se a qualidade é suportada para a plataforma
+        """
+        if platform == 'instagram':
+            # Instagram só suporta 'best' (única qualidade disponível)
+            return quality.lower() == 'best'
+        else:
+            # YouTube suporta todas as qualidades
+            return True
+    
+    def get_ydl_opts(self, format_type: str, quality: str = 'best', platform: str = 'youtube') -> Dict[str, Any]:
+        """
+        Configura as opções do yt-dlp baseado no formato, qualidade e plataforma
         """
         base_opts = {
             'quiet': True,
@@ -81,6 +146,18 @@ class YouTubeDownloader:
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
             }
         }
+        
+        # Configurações específicas para Instagram
+        if platform == 'instagram':
+            base_opts.update({
+                'cookiefile': None,  # Instagram pode precisar de cookies
+                'extractor_args': {
+                    'instagram': {
+                        'login': None,  # Login opcional
+                        'password': None
+                    }
+                }
+            })
         
         if format_type.lower() == 'mp3':
             audio_quality = Config.AUDIO_QUALITIES.get(quality, '0')
@@ -150,7 +227,7 @@ class YouTubeDownloader:
         
         return base_opts
     
-    def download_to_memory(self, url: str, format_type: str, quality: str = 'best') -> Optional[bytes]:
+    def download_to_memory(self, url: str, format_type: str, quality: str = 'best', platform: str = 'youtube') -> Optional[bytes]:
         """
         Baixa o arquivo diretamente para a memória sem salvar no disco
         """
@@ -160,13 +237,11 @@ class YouTubeDownloader:
         def download_worker():
             try:
                 # Configura as opções do yt-dlp
-                ydl_opts = self.get_ydl_opts(format_type, quality)
-                print(f"🎯 Download configurado: {format_type} - {quality}")
+                ydl_opts = self.get_ydl_opts(format_type, quality, platform)
+                print(f"🎯 Download configurado: {platform} - {format_type} - {quality}")
                 print(f"📋 Format configurado: {ydl_opts.get('format', 'N/A')}")
-                print(f"📋 Height extraído: {quality.replace('p', '') if quality != 'best' else 'N/A'}")
-                print(f"📋 Merge output format: {ydl_opts.get('merge_output_format', 'N/A')}")
+                print(f"📋 Platform: {platform}")
                 print(f"📋 Qualidade específica aplicada: {quality}")
-                print(f"📋 Opções completas: {ydl_opts}")
                 
                 # Cria um buffer temporário para capturar a saída
                 with tempfile.TemporaryDirectory() as temp_dir:
@@ -230,31 +305,59 @@ class YouTubeDownloader:
             url = data['url']
             format_type = data['format']
             
-            # Validação da URL do YouTube
-            if not self.is_youtube_url(url):
+            # Detecta a plataforma
+            platform = self.detect_platform(url)
+            
+            if platform == 'unknown':
                 return {
                     'success': False,
-                    'error': 'URL não é uma URL válida do YouTube'
+                    'error': 'URL não é uma URL válida do YouTube ou Instagram'
                 }
             
-            # Validação do formato
-            if not self.validate_format(format_type):
-                return {
-                    'success': False,
-                    'error': f'Formato "{format_type}" não é suportado. Formatos suportados: {", ".join(self.supported_formats)}'
-                }
+            # Validação do formato para a plataforma
+            if not self.validate_format(format_type, platform):
+                if platform == 'instagram':
+                    return {
+                        'success': False,
+                        'error': f'Formato "{format_type}" não é suportado para Instagram. Formatos suportados: mp4, mp3'
+                    }
+                else:
+                    return {
+                        'success': False,
+                        'error': f'Formato "{format_type}" não é suportado. Formatos suportados: {", ".join(self.supported_formats)}'
+                    }
             
             # Obtém a qualidade (padrão: best)
             quality = data.get('quality', 'best')
             
+            # Validação da qualidade para a plataforma
+            if not self.validate_quality(quality, platform):
+                if platform == 'instagram':
+                    return {
+                        'success': False,
+                        'error': f'Qualidade "{quality}" não é suportada para Instagram. Use "best" para a melhor qualidade disponível.'
+                    }
+                else:
+                    return {
+                        'success': False,
+                        'error': f'Qualidade "{quality}" não é suportada.'
+                    }
+            
             # Download do arquivo
-            file_data = self.download_to_memory(url, format_type, quality)
+            file_data = self.download_to_memory(url, format_type, quality, platform)
             
             if file_data is None:
-                return {
-                    'success': False,
-                    'error': 'Falha ao baixar o arquivo'
-                }
+                # Verifica se é um erro específico do Instagram
+                if platform == 'instagram':
+                    return {
+                        'success': False,
+                        'error': 'Vídeo privado ou não disponível. Verifique se o vídeo é público e está acessível.'
+                    }
+                else:
+                    return {
+                        'success': False,
+                        'error': 'Falha ao baixar o arquivo'
+                    }
             
             # Log do tamanho do arquivo
             print(f"📊 Tamanho final do arquivo: {len(file_data) // (1024*1024)}MB")
@@ -264,15 +367,20 @@ class YouTubeDownloader:
             
             return {
                 'success': True,
+                'platform': platform,
                 'format': format_type,
                 'url': url,
                 'file_data': file_base64,
                 'file_size': len(file_data),
-                'message': f'Arquivo baixado com sucesso no formato {format_type}'
+                'message': f'Arquivo baixado com sucesso do {platform} no formato {format_type}'
             }
             
         except Exception as e:
             return {
                 'success': False,
                 'error': f'Erro inesperado: {str(e)}'
-            } 
+            }
+
+
+# Mantém compatibilidade com o nome antigo
+YouTubeDownloader = MediaDownloader 

@@ -1,6 +1,6 @@
-# 🎬 YouTube Downloader API
+# 🎬 YouTube & Instagram Downloader API
 
-Uma API REST completa para baixar vídeos do YouTube em diferentes formatos e qualidades, construída com Flask e yt-dlp.
+Uma API REST completa para baixar vídeos do YouTube e Instagram em diferentes formatos e qualidades, construída com Flask e yt-dlp.
 
 ## ✨ Características
 
@@ -163,6 +163,57 @@ curl -X POST -H "Content-Type: application/json" \
 ### 🧪 Testes
 - `POST /api/v1/test-quality` - Testar configurações de qualidade
 - `POST /api/v1/debug-formats` - Listar formatos disponíveis
+
+## 🔗 URLs Suportadas
+
+### 📺 YouTube
+O sistema suporta todos os formatos de URL do YouTube:
+
+- **Vídeos normais**: `https://www.youtube.com/watch?v=VIDEO_ID`
+- **URLs curtas**: `https://youtu.be/VIDEO_ID`
+- **URLs de embed**: `https://www.youtube.com/embed/VIDEO_ID`
+- **URLs antigas**: `https://www.youtube.com/v/VIDEO_ID`
+
+### 🎬 YouTube Shorts
+Agora também suportamos **YouTube Shorts**:
+
+- **Shorts básicos**: `https://www.youtube.com/shorts/VIDEO_ID`
+- **Shorts com parâmetros**: `https://www.youtube.com/shorts/VIDEO_ID?si=abc123`
+- **Shorts compartilhados**: `https://www.youtube.com/shorts/VIDEO_ID?feature=share`
+- **Shorts com timestamp**: `https://www.youtube.com/shorts/VIDEO_ID?t=30`
+
+### 📷 Instagram
+Agora também suportamos **Instagram**:
+
+- **Posts**: `https://www.instagram.com/p/POST_ID/`
+- **Reels**: `https://www.instagram.com/reel/REEL_ID/`
+- **Stories**: `https://www.instagram.com/stories/USERNAME/STORY_ID/`
+- **IGTV**: `https://www.instagram.com/tv/TV_ID/`
+
+### 📝 Exemplos de URLs Válidas
+```bash
+# YouTube - Vídeo normal
+https://www.youtube.com/watch?v=dQw4w9WgXcQ
+
+# YouTube - Short
+https://www.youtube.com/shorts/dQw4w9WgXcQ
+
+# Instagram - Post
+https://www.instagram.com/p/ABC123/
+
+# Instagram - Reel
+https://www.instagram.com/reel/XYZ789/
+
+# Instagram - Story
+https://www.instagram.com/stories/username/123456/
+```
+
+### ⚠️ Limitações do Instagram
+
+- **Vídeos privados**: Não é possível baixar vídeos de contas privadas
+- **Stories expirados**: Stories só podem ser baixados dentro de 24 horas
+- **Formatos limitados**: Instagram suporta apenas MP4 e MP3
+- **Autenticação**: Alguns vídeos podem requerer login no Instagram
 
 ## 🎨 Qualidades Suportadas
 

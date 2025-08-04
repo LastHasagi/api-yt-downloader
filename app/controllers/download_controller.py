@@ -3,7 +3,7 @@ import base64
 import io
 import subprocess
 import json
-from app.models.youtube_downloader import YouTubeDownloader
+from app.models.media_downloader import MediaDownloader
 from app.config import Config
 
 download_bp = Blueprint('download', __name__)
@@ -47,7 +47,7 @@ def download_youtube():
         print(f"📥 Processando download: {data['url']} -> {data['format']}")
         
         # Processa o download usando o modelo
-        downloader = YouTubeDownloader()
+        downloader = MediaDownloader()
         result = downloader.process_download_request(data)
         
         if result['success']:
@@ -81,7 +81,7 @@ def download_youtube_file():
         print(f"📥 Processando download direto: {data['url']} -> {data['format']}")
         
         # Processa o download usando o modelo
-        downloader = YouTubeDownloader()
+        downloader = MediaDownloader()
         result = downloader.process_download_request(data)
         
         if result['success']:
@@ -92,8 +92,9 @@ def download_youtube_file():
             file_buffer = io.BytesIO(file_data)
             file_buffer.seek(0)
             
-            # Gera nome do arquivo
-            filename = f"youtube_download.{result['format']}"
+            # Gera nome do arquivo baseado na plataforma
+            platform = result.get('platform', 'unknown')
+            filename = f"{platform}_download.{result['format']}"
             
             print(f"✅ Download direto concluído: {result['file_size']} bytes")
             
@@ -120,11 +121,24 @@ def get_supported_formats():
     """
     return jsonify({
         'success': True,
+        'platforms': Config.SUPPORTED_PLATFORMS,
         'formats': Config.SUPPORTED_FORMATS,
-        'description': {
-            'mp3': 'Áudio MP3',
-            'mp4': 'Vídeo MP4',
-            'wav': 'Áudio WAV'
+        'platform_specific_formats': {
+            'youtube': {
+                'formats': Config.YOUTUBE_FORMATS,
+                'description': {
+                    'mp3': 'Áudio MP3',
+                    'mp4': 'Vídeo MP4',
+                    'wav': 'Áudio WAV'
+                }
+            },
+            'instagram': {
+                'formats': Config.INSTAGRAM_FORMATS,
+                'description': {
+                    'mp3': 'Áudio MP3',
+                    'mp4': 'Vídeo MP4'
+                }
+            }
         }
     })
 
@@ -137,7 +151,10 @@ def get_download_status():
         'status': 'online',
         'timeout': Config.DOWNLOAD_TIMEOUT,
         'max_file_size': Config.MAX_FILE_SIZE // (1024*1024),  # Em MB
+        'supported_platforms': Config.SUPPORTED_PLATFORMS,
         'supported_formats': Config.SUPPORTED_FORMATS,
+        'youtube_formats': Config.YOUTUBE_FORMATS,
+        'instagram_formats': Config.INSTAGRAM_FORMATS,
         'video_qualities': list(Config.VIDEO_QUALITIES.keys()),
         'audio_qualities': list(Config.AUDIO_QUALITIES.keys()),
         'message': 'API de download funcionando normalmente'
@@ -160,7 +177,7 @@ def test_quality():
         quality = data['quality']
         
         # Cria uma instância do downloader para testar
-        downloader = YouTubeDownloader()
+        downloader = MediaDownloader()
         ydl_opts = downloader.get_ydl_opts(format_type, quality)
         
         return jsonify({
@@ -245,6 +262,65 @@ def debug_formats():
                     'raw_output': output,
                     'message': 'Formatos disponíveis listados'
                 })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': f'Erro: {str(e)}'
+        }), 500
+
+@download_bp.route('/available-qualities', methods=['POST'])
+def get_available_qualities():
+    """
+    Endpoint para obter qualidades disponíveis para uma URL específica
+    """
+    try:
+        data = request.get_json()
+        if not data or 'url' not in data:
+            return jsonify({
+                'success': False,
+                'error': 'URL é obrigatória'
+            }), 400
+        
+        url = data['url']
+        
+        # Detecta a plataforma
+        downloader = MediaDownloader()
+        platform = downloader.detect_platform(url)
+        
+        if platform == 'unknown':
+            return jsonify({
+                'success': False,
+                'error': 'URL não é uma URL válida do YouTube ou Instagram'
+            }), 400
+        
+        # Para Instagram, retorna apenas 'best' (única qualidade disponível)
+        if platform == 'instagram':
+            return jsonify({
+                'success': True,
+                'platform': platform,
+                'available_qualities': ['best'],
+                'recommended_quality': 'best',
+                'message': 'Instagram suporta apenas a melhor qualidade disponível'
+            })
+        
+        # Para YouTube, retorna todas as qualidades disponíveis
+        elif platform == 'youtube':
+            return jsonify({
+                'success': True,
+                'platform': platform,
+                'available_qualities': list(Config.VIDEO_QUALITIES.keys()) + list(Config.AUDIO_QUALITIES.keys()),
+                'video_qualities': list(Config.VIDEO_QUALITIES.keys()),
+                'audio_qualities': list(Config.AUDIO_QUALITIES.keys()),
+                'recommended_quality': 'best',
+                'message': 'YouTube suporta múltiplas qualidades'
+            })
+        
+        else:
+            return jsonify({
+                'success': False,
+                'error': 'Plataforma não suportada'
+            }), 400
         
     except Exception as e:
         return jsonify({

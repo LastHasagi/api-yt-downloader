@@ -14,6 +14,13 @@ class Config:
     # Formatos suportados
     SUPPORTED_FORMATS = ['mp3', 'mp4', 'wav']
     
+    # Plataformas suportadas
+    SUPPORTED_PLATFORMS = ['youtube', 'instagram']
+    
+    # Formatos específicos por plataforma
+    YOUTUBE_FORMATS = ['mp3', 'mp4', 'wav']
+    INSTAGRAM_FORMATS = ['mp3', 'mp4']  # Instagram não suporta WAV
+    
     # Qualidades de vídeo suportadas
     VIDEO_QUALITIES = {
         '144p': 'worstvideo[height<=144]',
