@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template_string, jsonify
 from datetime import datetime
 from app.config import Config
+import os
 
 main_bp = Blueprint('main', __name__)
 
@@ -1787,3 +1788,39 @@ def api_info():
     </html>
     '''
     return render_template_string(html_template) 
+
+@main_bp.route('/debug/config', methods=['GET'])
+def debug_config():
+    """Endpoint para debug das configurações"""
+    try:
+        from app.config import Config
+        from app.models.task_manager import TaskManager
+        
+        # Testa conexão Redis
+        redis_status = "❌ Falha"
+        try:
+            task_manager = TaskManager()
+            redis_info = task_manager.redis_client.info()
+            redis_status = "✅ Conectado"
+        except Exception as e:
+            redis_status = f"❌ Erro: {str(e)}"
+        
+        return jsonify({
+            'success': True,
+            'config': {
+                'environment': Config.ENVIRONMENT,
+                'debug': Config.DEBUG,
+                'is_production': Config.IS_PRODUCTION,
+                'redis_url': Config.REDIS_URL,
+                'redis_status': redis_status,
+                'celery_broker': Config.CELERY_BROKER_URL,
+                'celery_backend': Config.CELERY_RESULT_BACKEND,
+                'port': Config.PORT,
+                'railway_env': os.environ.get('RAILWAY_ENVIRONMENT')
+            }
+        })
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500 

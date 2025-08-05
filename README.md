@@ -49,6 +49,7 @@ api-yt-downloader/
 ```
 
 📖 **Documentação detalhada**: [docs/STRUCTURE.md](docs/STRUCTURE.md)
+📖 **Guia Railway**: [docs/RAILWAY_SETUP.md](docs/RAILWAY_SETUP.md)
 
 ## 🚀 Instalação Rápida
 
